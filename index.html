@@ -53,13 +53,14 @@ body{
   border-bottom:1px solid #d4d7dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pane{margin:0 3px 3px;background:#fff;padding:1.1em 1.1em 2em;
   border:2px solid;border-color:var(--grey-d) #fff #fff var(--grey-d)}
-.status{display:flex;justify-content:space-between;gap:.6em;padding:.3em .5em .4em;font-size:.8em;color:#6e7784}
+.status{display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.3em .5em .4em;font-size:.8em;color:#6e7784}
 .status span{padding:.1em .6em;background:#eceef1;border:1px solid #b5b9c2}
 
 /* ───── 바로가기 칸: 가로 4 × 세로 3 = 12칸 ─────
    항목(.item)을 하나씩 추가하면 왼쪽 위 칸부터 오른쪽으로, 줄이 차면 다음 줄로 차례대로 들어가요.
-   빈 칸은 그냥 비어 있는 자리라서 화면에는 아무것도 안 보여요. */
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,9.2em);gap:.5em}
+   빈 칸은 그냥 비어 있는 자리라서 화면에는 아무것도 안 보여요.
+   칸 높이는 기본 9.2em이고, 아주 좁은 휴대폰에서 이름이 두 줄이 되면 세 줄 모두 똑같이 조금 늘어나요. */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(9.2em,1fr));gap:.5em}
 /* 아이콘은 칸 위쪽 기준으로 놓여서, 이름이 두 줄이 돼도 한 줄의 아이콘 높이가 맞아요 */
 .item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.45em;min-width:0;
   padding:.8em .3em .4em;border:1px dashed transparent;border-radius:.7em;color:var(--ink);
@@ -75,6 +76,29 @@ body{
 .item:hover .ico,.item:focus-visible .ico{transform:translateY(-.3em)}
 .item:hover span,.item:focus-visible span{background:var(--pink);color:#fff;text-shadow:1px 1px 0 var(--pink-d)}
 .item:active .ico{transform:translateY(.1em) scale(.96)}
+
+/* ───── 페이지 넘기기 ─────
+   한 페이지에 12칸씩 들어가요. 아래 회색 상태바 가운데의 ◀ ▶ 버튼으로 넘기고,
+   휴대폰에서는 창 안을 옆으로 밀어도 넘어가요. 페이지가 하나뿐이면 버튼은 저절로 숨어요. */
+.page[hidden]{display:none!important}
+.page{animation:pagein .25s ease-out}
+@keyframes pagein{from{opacity:0;transform:translateX(.8em)}}
+.pager{display:flex;align-items:center;gap:.55em;font-size:1.25em;color:var(--ink)}
+.pager[hidden]{display:none}
+.pager button{width:2.1em;height:1.6em;display:grid;place-items:center;padding:0;cursor:pointer;color:#222;font:inherit;
+  background:var(--grey);border:2px solid;border-color:#fff var(--grey-d) var(--grey-d) #fff}
+.pager button::before{content:"";width:.5em;height:.62em;background:currentColor}
+.pg-prev::before{clip-path:polygon(100% 0,0 50%,100% 100%)}
+.pg-next::before{clip-path:polygon(0 0,100% 50%,0 100%)}
+.pager button:hover:not(:disabled){background:#ffd0dc}
+.pager button:active:not(:disabled){border-color:var(--grey-d) #fff #fff var(--grey-d)}
+.pager button:disabled{color:#a3a9b8;cursor:default}
+.pager button:focus-visible{outline:2px dotted var(--peri);outline-offset:1px}
+.pg-num{min-width:3.4em;text-align:center;font-size:.85em}
+/* 휴대폰: 상태바 양 끝은 버섯·햄스터 스티커에 가려지니, 버튼을 그 사이 빈 곳(왼쪽에서 5.4em)에 둬요 */
+.status:has(.pager:not([hidden])){justify-content:flex-start}
+.status:has(.pager:not([hidden]))>span{display:none}
+.status:has(.pager:not([hidden])) .pager{margin-left:5.4em}
 
 /* ───── 스티커 (em 단위라 창과 함께 줄어듦) ───── */
 .sticker{position:absolute;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 4px rgba(20,40,120,.28))}
@@ -131,6 +155,10 @@ body{
   .item .ico{width:6.48em;height:7.44em;width:round(nearest,6.48em,27px);height:round(nearest,7.44em,31px)}
   .item span{padding:.05em .55em;font-size:1em}
   .kaomoji{left:42%;bottom:-3.4em}
+  /* PC: 버튼은 상태바 가운데 */
+  .status:has(.pager:not([hidden])){justify-content:space-between}
+  .status:has(.pager:not([hidden]))>span{display:block}
+  .status:has(.pager:not([hidden])) .pager{margin-left:0}
 }
 </style>
 </head>
@@ -156,14 +184,14 @@ body{
     <div class="path">C:\DREAMS\LOVEARCHIVE</div>
 
     <div class="pane">
-      <!-- ═══ 바로가기 칸 (가로 4 × 세로 3 = 12칸) ═══
+      <!-- ═══ 바로가기 칸: 한 페이지에 가로 4 × 세로 3 = 12칸 (1페이지 = 1~12번, 2페이지 = 13~24번) ═══
            항목 하나 = <a class="item" href="주소"> … </a> 블록 하나예요.
            블록을 복사해서 바로 아래에 붙여 넣으면 다음 칸(왼쪽 위 → 오른쪽 → 다음 줄)에 차례대로 들어가요.
            주소 쓰는 법
              같은 저장소 안의 페이지:  href="survey.html" 또는 href="survey/"  (맨 앞에 / 를 붙이지 마세요)
              다른 사이트:              href="https://..." 전체 주소
              새 탭으로 열려면:         <a class="item" href="주소" target="_blank" rel="noopener"> -->
-      <nav class="grid" aria-label="바로가기">
+      <nav class="grid page" aria-label="바로가기 1페이지">
 
         <!-- 1번 칸: 동거 적합도 설문 — href="#" 의 # 자리에 설문 페이지 주소를 넣으세요 -->
         <a class="item" href="https://hambarista.github.io/OOC_Archive/Living%20compatibility">
@@ -237,19 +265,82 @@ body{
           <span>대화 기록</span>
         </a>
 
-        <!-- 12칸이 모두 찼어요. 어떤 칸의 아이콘을 그림 파일로 바꾸고 싶으면
-             그 칸의 <svg …>…</svg> 부분을 아래처럼 <img>로 바꾸면 돼요 (칸 크기에 맞춰 줄어들어요).
+        <!-- 1페이지 12칸이 모두 찼어요. 13번부터는 아래 2페이지에 있어요.
+             어떤 칸의 아이콘을 그림 파일로 바꾸고 싶으면 그 칸의 <svg …>…</svg> 부분을
+             아래처럼 <img>로 바꾸면 돼요 (칸 크기에 맞춰 줄어들어요).
         <img class="ico" src="아이콘 이미지 주소" alt="">
         -->
 
       </nav>
+
+      <!-- ═══ 2페이지 (13~24번 칸) ═══
+           새 칸은 이 안에 1페이지와 같은 <a class="item"> 블록으로 추가하면 돼요.
+           페이지를 더 늘리려면 이 <nav …> … </nav> 묶음을 통째로 복사해 바로 아래에 붙이면
+           3페이지가 생기고, 버튼의 쪽수도 저절로 바뀌어요. -->
+      <nav class="grid page" aria-label="바로가기 2페이지" hidden>
+
+        <!-- 13번 칸: 인스타 디엠 — href="#" 의 # 자리에 페이지 주소를 넣으세요 -->
+        <a class="item" href="#">
+          <svg class="ico" viewBox="0 0 27 31" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d4566" d="M25 3h1v1h-1zM23 4h2v1h-2zM20 5h5v1h-5zM18 6h2v1h-2zM22 6h2v1h-2zM15 7h3v1h-3zM21 7h1v1h-1zM23 7h1v1h-1zM13 8h2v1h-2zM20 8h1v1h-1zM22 8h1v1h-1zM10 9h3v1h-3zM19 9h1v1h-1zM22 9h1v1h-1zM8 10h2v1h-2zM18 10h1v1h-1zM21 10h1v1h-1zM5 11h3v1h-3zM17 11h1v1h-1zM21 11h1v1h-1zM3 12h2v1h-2zM16 12h1v1h-1zM20 12h1v1h-1zM2 13h3v1h-3zM15 13h1v1h-1zM20 13h1v1h-1zM5 14h3v1h-3zM14 14h1v1h-1zM20 14h1v1h-1zM8 15h3v1h-3zM13 15h1v1h-1zM19 15h1v1h-1zM11 16h2v1h-2zM19 16h1v1h-1zM12 17h1v1h-1zM18 17h1v1h-1zM11 18h2v1h-2zM18 18h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM17 19h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM17 20h1v1h-1zM10 21h1v1h-1zM13 21h1v1h-1zM16 21h1v1h-1zM9 22h1v1h-1zM13 22h1v1h-1zM16 22h1v1h-1zM9 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM10 24h1v1h-1zM14 24h2v1h-2zM11 25h2v1h-2zM14 25h2v1h-2zM13 26h2v1h-2zM14 27h1v1h-1z"/><path fill="#ffc6dc" d="M15 8h2v1h-2zM13 9h3v1h-3zM10 10h5v1h-5zM8 11h6v1h-6zM5 12h8v1h-8zM5 13h7v1h-7zM8 14h3v1h-3z"/><path fill="#f9a8cc" d="M20 6h2v1h-2zM18 7h3v1h-3zM17 8h3v1h-3zM16 9h3v1h-3zM15 10h3v1h-3zM14 11h3v1h-3zM13 12h3v1h-3zM12 13h3v1h-3zM11 14h3v1h-3zM11 15h2v1h-2z"/><path fill="#c2adf2" d="M22 7h1v1h-1zM21 8h1v1h-1zM20 9h2v1h-2zM19 10h2v1h-2zM18 11h3v1h-3zM17 12h3v1h-3zM17 13h3v1h-3zM17 14h3v1h-3zM17 15h2v1h-2zM17 16h2v1h-2zM17 17h1v1h-1zM17 18h1v1h-1z"/><path fill="#a58fe6" d="M16 13h1v1h-1zM15 14h2v1h-2zM14 15h3v1h-3zM13 16h4v1h-4zM13 17h4v1h-4zM13 18h4v1h-4zM14 19h3v1h-3zM14 20h3v1h-3zM14 21h2v1h-2zM14 22h2v1h-2zM14 23h1v1h-1z"/><path fill="#ffc49e" d="M12 19h1v1h-1zM11 20h2v1h-2zM11 21h2v1h-2zM10 22h3v1h-3zM10 23h3v1h-3zM11 24h3v1h-3zM13 25h1v1h-1z"/><path fill="#e77fae" d="M6 25h1v1h-1zM5 26h1v1h-1zM3 28h1v1h-1zM2 29h1v1h-1z"/><path fill="#e7e2f3" d="M9 30h14v1h-14z"/></svg>
+          <span>인스타 디엠</span>
+        </a>
+
+        <!-- 14번 칸: 혼잣말 노트 — href="#" 의 # 자리에 페이지 주소를 넣으세요 -->
+        <a class="item" href="#">
+          <svg class="ico" viewBox="0 0 27 31" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d4566" d="M5 3h16v1h-16zM5 4h1v1h-1zM20 4h1v1h-1zM5 5h1v1h-1zM20 5h3v1h-3zM3 6h1v1h-1zM7 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM3 7h1v1h-1zM7 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM5 8h1v1h-1zM9 8h9v1h-9zM20 8h1v1h-1zM22 8h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM3 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM17 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM17 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM3 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM3 13h1v1h-1zM7 13h1v1h-1zM9 13h9v1h-9zM20 13h1v1h-1zM22 13h1v1h-1zM5 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM3 16h1v1h-1zM7 16h1v1h-1zM20 16h1v1h-1zM22 16h1v1h-1zM5 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM3 18h1v1h-1zM7 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM3 19h1v1h-1zM7 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM5 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM3 21h1v1h-1zM7 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM3 22h1v1h-1zM7 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM5 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM3 24h1v1h-1zM7 24h1v1h-1zM20 24h1v1h-1zM22 24h1v1h-1zM3 25h1v1h-1zM7 25h1v1h-1zM20 25h1v1h-1zM22 25h1v1h-1zM5 26h1v1h-1zM20 26h1v1h-1zM22 26h1v1h-1zM5 27h16v1h-16zM22 27h1v1h-1zM7 28h1v1h-1zM22 28h1v1h-1zM7 29h8v1h-8zM17 29h6v1h-6z"/><path fill="#ffe39a" d="M6 4h13v1h-13zM6 5h13v1h-13zM8 6h11v1h-11zM8 7h11v1h-11zM6 8h3v1h-3zM18 8h1v1h-1zM8 9h1v1h-1zM18 9h1v1h-1zM8 10h1v1h-1zM18 10h1v1h-1zM6 11h3v1h-3zM18 11h1v1h-1zM8 12h1v1h-1zM18 12h1v1h-1zM8 13h1v1h-1zM18 13h1v1h-1zM6 14h13v1h-13zM8 15h11v1h-11zM8 16h11v1h-11zM6 17h13v1h-13zM8 18h11v1h-11zM8 19h11v1h-11zM6 20h13v1h-13zM8 21h11v1h-11zM8 22h11v1h-11zM6 23h13v1h-13zM8 24h11v1h-11zM8 25h11v1h-11z"/><path fill="#f5c85a" d="M19 4h1v1h-1zM19 5h1v1h-1zM19 6h1v1h-1zM19 7h1v1h-1zM19 8h1v1h-1zM19 9h1v1h-1zM19 10h1v1h-1zM19 11h1v1h-1zM19 12h1v1h-1zM19 13h1v1h-1zM19 14h1v1h-1zM19 15h1v1h-1zM19 16h1v1h-1zM19 17h1v1h-1zM19 18h1v1h-1zM19 19h1v1h-1zM19 20h1v1h-1zM19 21h1v1h-1zM19 22h1v1h-1zM19 23h1v1h-1zM19 24h1v1h-1zM19 25h1v1h-1zM6 26h14v1h-14z"/><path fill="#ffffff" d="M10 9h7v1h-7zM16 10h1v1h-1zM14 11h3v1h-3zM10 12h7v1h-7z"/><path fill="#c4c9d4" d="M10 10h6v1h-6zM10 11h4v1h-4z"/><path fill="#fff3d9" d="M21 6h1v1h-1zM21 8h1v1h-1zM21 10h1v1h-1zM21 12h1v1h-1zM21 14h1v1h-1zM21 16h1v1h-1zM21 18h1v1h-1zM21 20h1v1h-1zM21 22h1v1h-1zM21 24h1v1h-1zM21 26h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM18 28h1v1h-1zM20 28h2v1h-2z"/><path fill="#e6cf9f" d="M21 7h1v1h-1zM21 9h1v1h-1zM21 11h1v1h-1zM21 13h1v1h-1zM21 15h1v1h-1zM21 17h1v1h-1zM21 19h1v1h-1zM21 21h1v1h-1zM21 23h1v1h-1zM21 25h1v1h-1zM21 27h1v1h-1zM9 28h1v1h-1zM11 28h1v1h-1zM13 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1z"/><path fill="#9aa3bd" d="M4 7h3v1h-3zM4 10h3v1h-3zM4 13h3v1h-3zM4 16h3v1h-3zM4 19h3v1h-3zM4 22h3v1h-3zM4 25h3v1h-3z"/><path fill="#dde1ea" d="M4 6h3v1h-3zM4 9h3v1h-3zM4 12h3v1h-3zM4 15h3v1h-3zM4 18h3v1h-3zM4 21h3v1h-3zM4 24h3v1h-3z"/><path fill="#e77fae" d="M15 28h2v1h-2zM15 29h2v1h-2zM15 30h1v1h-1z"/><path fill="#e7e2f3" d="M6 30h9v1h-9zM17 30h6v1h-6z"/></svg>
+          <span>혼잣말 노트</span>
+        </a>
+
+        <!-- 15번 칸: 당신을 위한 행동지침 — href="#" 의 # 자리에 페이지 주소를 넣으세요 -->
+        <a class="item" href="#">
+          <svg class="ico" viewBox="0 0 27 31" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3d4566" d="M5 3h13v1h-13zM5 4h1v1h-1zM17 4h2v1h-2zM5 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM5 6h1v1h-1zM17 6h1v1h-1zM20 6h1v1h-1zM5 7h1v1h-1zM17 7h5v1h-5zM5 8h1v1h-1zM21 8h1v1h-1zM5 9h1v1h-1zM21 9h1v1h-1zM5 10h1v1h-1zM21 10h1v1h-1zM5 11h1v1h-1zM21 11h1v1h-1zM5 12h1v1h-1zM21 12h1v1h-1zM5 13h1v1h-1zM21 13h1v1h-1zM5 14h1v1h-1zM21 14h1v1h-1zM5 15h1v1h-1zM21 15h1v1h-1zM5 16h1v1h-1zM21 16h1v1h-1zM5 17h1v1h-1zM21 17h1v1h-1zM5 18h1v1h-1zM21 18h1v1h-1zM5 19h1v1h-1zM21 19h1v1h-1zM5 20h1v1h-1zM21 20h1v1h-1zM5 21h1v1h-1zM21 21h1v1h-1zM5 22h1v1h-1zM21 22h1v1h-1zM5 23h1v1h-1zM21 23h1v1h-1zM5 24h1v1h-1zM21 24h1v1h-1zM5 25h1v1h-1zM21 25h1v1h-1zM5 26h1v1h-1zM21 26h1v1h-1zM5 27h1v1h-1zM21 27h1v1h-1zM5 28h17v1h-17z"/><path fill="#ffffff" d="M6 4h11v1h-11zM6 5h11v1h-11zM6 6h2v1h-2zM16 6h1v1h-1zM6 7h2v1h-2zM16 7h1v1h-1zM6 8h14v1h-14zM6 9h14v1h-14zM6 10h14v1h-14zM6 11h6v1h-6zM13 11h7v1h-7zM6 12h5v1h-5zM13 12h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM12 13h2v1h-2zM17 13h3v1h-3zM6 14h2v1h-2zM11 14h9v1h-9zM6 15h14v1h-14zM6 16h6v1h-6zM13 16h7v1h-7zM6 17h5v1h-5zM13 17h1v1h-1zM19 17h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM12 18h2v1h-2zM16 18h4v1h-4zM6 19h2v1h-2zM11 19h9v1h-9zM6 20h14v1h-14zM6 21h2v1h-2zM9 21h2v1h-2zM12 21h8v1h-8zM6 22h3v1h-3zM11 22h3v1h-3zM6 23h3v1h-3zM11 23h3v1h-3zM17 23h3v1h-3zM6 24h2v1h-2zM9 24h2v1h-2zM12 24h8v1h-8zM6 25h14v1h-14zM6 26h14v1h-14z"/><path fill="#e9e5f6" d="M18 5h1v1h-1zM18 6h2v1h-2zM20 8h1v1h-1zM20 9h1v1h-1zM20 10h1v1h-1zM20 11h1v1h-1zM20 12h1v1h-1zM20 13h1v1h-1zM20 14h1v1h-1zM20 15h1v1h-1zM20 16h1v1h-1zM20 17h1v1h-1zM20 18h1v1h-1zM20 19h1v1h-1zM20 20h1v1h-1zM20 21h1v1h-1zM20 22h1v1h-1zM20 23h1v1h-1zM20 24h1v1h-1zM20 25h1v1h-1zM20 26h1v1h-1zM6 27h15v1h-15z"/><path fill="#b9c2d6" d="M14 12h6v1h-6zM14 13h3v1h-3zM14 17h5v1h-5zM14 18h2v1h-2zM14 22h6v1h-6zM14 23h3v1h-3z"/><path fill="#f9a8cc" d="M8 6h8v1h-8zM8 7h8v1h-8z"/><path fill="#e7e2f3" d="M5 30h18v1h-18z"/><path fill="#5fb8a2" d="M12 11h1v1h-1zM11 12h2v1h-2zM7 13h2v1h-2zM10 13h2v1h-2zM8 14h3v1h-3zM12 16h1v1h-1zM11 17h2v1h-2zM7 18h2v1h-2zM10 18h2v1h-2zM8 19h3v1h-3z"/><path fill="#ef5a72" d="M8 21h1v1h-1zM11 21h1v1h-1zM9 22h2v1h-2zM9 23h2v1h-2zM8 24h1v1h-1zM11 24h1v1h-1z"/></svg>
+          <span>당신을 위한 행동지침</span>
+        </a>
+
+        <!-- 16~24번 칸: 비어 있어요. -->
+
+      </nav>
     </div>
-    <div class="status" aria-hidden="true">
-      <span></span>
-      <span></span>
+    <div class="status">
+      <span aria-hidden="true"></span>
+      <!-- 페이지 넘기기 버튼 (페이지가 하나뿐이면 저절로 숨어요) -->
+      <div class="pager" hidden>
+        <button type="button" class="pg-prev" aria-label="이전 페이지"></button>
+        <span class="pg-num" aria-live="polite">1 / 2</span>
+        <button type="button" class="pg-next" aria-label="다음 페이지"></button>
+      </div>
+      <span aria-hidden="true"></span>
     </div>
   </article>
 
 </main>
+<script>
+/* 페이지 넘기기: ◀ ▶ 버튼, 휴대폰은 창 안을 좌우로 밀기.
+   보던 페이지는 주소 끝(#page-2)에 기억돼서, 칸을 눌러 다른 페이지에 갔다가
+   뒤로 가기를 눌러도 보던 페이지로 돌아와요. */
+(function(){
+  var pages=[].slice.call(document.querySelectorAll('.page'));
+  var pager=document.querySelector('.pager');
+  if(pages.length<2||!pager) return;
+  var prev=pager.querySelector('.pg-prev'), next=pager.querySelector('.pg-next'), num=pager.querySelector('.pg-num');
+  var cur=0;
+  function show(i,keepUrl){
+    cur=Math.max(0,Math.min(pages.length-1,i));
+    pages.forEach(function(p,k){p.hidden=(k!==cur);});
+    num.textContent=(cur+1)+' / '+pages.length;
+    prev.disabled=(cur===0); next.disabled=(cur===pages.length-1);
+    if(!keepUrl){try{history.replaceState(null,'',cur?'#page-'+(cur+1):location.pathname+location.search);}catch(e){}}
+  }
+  prev.addEventListener('click',function(){show(cur-1);});
+  next.addEventListener('click',function(){show(cur+1);});
+  var pane=document.querySelector('.pane'),sx=0,sy=0;
+  pane.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  pane.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) show(cur+(dx<0?1:-1));},{passive:true});
+  var m=/^#page-(\d+)$/.exec(location.hash);
+  pager.hidden=false;
+  show(m?parseInt(m[1],10)-1:0,true);
+})();
+</script>
 </body>
 </html>
